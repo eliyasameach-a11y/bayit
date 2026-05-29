@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="תקציב הבית">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%232563eb'/><stop offset='1' stop-color='%231e3a8a'/></linearGradient></defs><rect width='180' height='180' rx='40' fill='url(%23g)'/><path d='M50 100 L90 55 L130 100 L120 100 L120 138 L102 138 L102 116 L78 116 L78 138 L60 138 L60 100 Z' fill='white'/></svg>">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%231e3a8a'/><path d='M50 100 L90 55 L130 100 L120 100 L120 138 L102 138 L102 116 L78 116 L78 138 L60 138 L60 100 Z' fill='white'/></svg>">
+<title>תקציב הבית</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --blue: #007aff;
+    --green: #34c759;
+    --orange: #ff9500;
+    --red: #ff3b30;
+    --purple: #af52de;
+    --indigo: #5856d6;
+    --teal: #5ac8fa;
+    --yellow: #ffcc00;
+    --pink: #ff2d55;
+    --gray: #8e8e93;
+    --gray3: #c7c7cc;
+    --gray4: #d1d1d6;
+    --gray5: #e5e5ea;
+    --gray6: #f2f2f7;
+    --bg: #f2f2f7;
+    --card: #ffffff;
+    --text: #000000;
+    --text2: #3c3c43;
+    --text3: #8e8e93;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    direction: rtl;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  ::-webkit-scrollbar { display: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  .view { display: none; padding-bottom: 100px; }
+  .view.active { display: block; }
+
+  .large-title {
+    padding: 16px 20px 8px;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .large-title .emoji { margin-left: 8px; }
+
+  .card {
+    background: var(--card);
+    margin: 8px 16px;
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .card-row {
+    display: flex;
+    gap: 12px;
+    margin: 8px 16px;
+  }
+  .card-row .card { margin: 0; flex: 1; }
+
+  /* KPI compact */
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .kpi-value {
+    font-size: 20px;
+    font-weight: 700;
+    direction: ltr;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub { font-size: 11px; color: var(--text3); }
+
+  /* Progress circle */
+  .progress-ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 12px auto 16px;
+    position: relative;
+    width: 200px;
+    height: 200px;
+  }
+  .progress-ring svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: var(--gray5); stroke-width: 14; }
+  .ring-fg { fill: none; stroke: var(--blue); stroke-width: 14; stroke-linecap: round; transition: stroke-dasharray 0.5s ease; }
+  .ring-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .ring-pct {
+    font-size: 36px;
+    font-weight: 800;
+    direction: ltr;
+    line-height: 1;
+  }
+  .ring-label {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .ring-amount {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 6px;
+    direction: ltr;
+    font-weight: 600;
+  }
+
+  /* Status segments */
+  .status-bar {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 12px 16px 4px;
+    background: var(--gray5);
+  }
+  .status-bar > div { height: 100%; }
+
+  /* List */
+  .list {
+    background: var(--card);
+    margin: 8px 16px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .list-item {
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--gray5);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    transition: background 0.15s;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .list-item:active { background: var(--gray6); }
+  .list-item.tappable { cursor: pointer; }
+
+  .item-cat-strip {
+    width: 4px;
+    height: 44px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .item-main { flex: 1; min-width: 0; }
+  .item-title {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item-sub {
+    font-size: 12px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .item-right { text-align: left; flex-shrink: 0; }
+  .item-amount { font-weight: 700; direction: ltr; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .item-status-mini {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    display: inline-block;
+    margin-top: 3px;
+    font-weight: 600;
+  }
+  .status-paid { background: rgba(52,199,89,0.15); color: var(--green); }
+  .status-advance { background: rgba(255,149,0,0.15); color: var(--orange); }
+  .status-unpaid { background: var(--gray5); color: var(--text3); }
+
+  .item-progress {
+    width: 100%;
+    height: 4px;
+    background: var(--gray5);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .item-progress-fill {
+    height: 100%;
+    background: var(--green);
+    transition: width 0.3s;
+  }
+
+  .item-receipt-badge {
+    background: var(--green);
+    color: white;
+    border-radius: 10px;
+    padding: 2px 7px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+
+  /* Search */
+  .search-bar {
+    margin: 8px 16px 4px;
+    position: relative;
+  }
+  .search-bar input {
+    width: 100%;
+    padding: 10px 36px 10px 14px;
+    background: var(--gray5);
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    direction: rtl;
+    -webkit-appearance: none;
+  }
+  .search-bar input:focus { outline: none; background: white; box-shadow: 0 0 0 2px var(--blue); }
+  .search-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* Filter chips */
+  .chips {
+    display: flex;
+    gap: 8px;
+    padding: 8px 16px;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .chip {
+    padding: 7px 14px;
+    background: var(--gray5);
+    border: none;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .chip.active { background: var(--blue); color: white; }
+
+  /* FAB */
+  .fab {
+    position: fixed;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    left: 18px;
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    background: linear-gradient(135deg, #ff9500, #ff3b30);
+    color: white;
+    border: none;
+    font-size: 24px;
+    box-shadow: 0 8px 20px rgba(255,59,48,0.45);
+    z-index: 90;
+    transition: transform 0.15s;
+  }
+  .fab:active { transform: scale(0.92); }
+
+  /* Tab bar */
+  .tabbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--gray4);
+    display: flex;
+    padding-bottom: env(safe-area-inset-bottom);
+    z-index: 100;
+  }
+  .tab {
+    flex: 1;
+    background: none;
+    border: none;
+    padding: 8px 0 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--gray);
+    font-size: 10px;
+    font-weight: 600;
+    transition: color 0.15s;
+  }
+  .tab.active { color: var(--blue); }
+  .tab .icon { font-size: 22px; line-height: 1; margin-bottom: 3px; }
+
+  /* Modal */
+  .modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 200;
+  }
+  .modal.show { display: flex; }
+  .modal-content {
+    background: white;
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 20px 20px 0 0;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 36px; height: 5px;
+    background: var(--gray4);
+    border-radius: 3px;
+    margin: 0 auto 12px;
+  }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-title { font-size: 20px; font-weight: 700; }
+  .modal-close {
+    background: var(--gray5); border: none;
+    width: 32px; height: 32px;
+    border-radius: 16px;
+    font-size: 18px; color: var(--text2);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--gray6);
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; background: white; box-shadow: 0 0 0 2px var(--blue);
+  }
+  .field-hint { font-size: 12px; color: var(--text3); margin-top: 4px; }
+  .field.checkbox label {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 500; cursor: pointer;
+  }
+  .field.checkbox input { width: 22px; height: 22px; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .btn-primary.green { background: var(--green); }
+  .btn-primary.red { background: var(--red); }
+  .btn-primary.orange { background: var(--orange); }
+  .btn-secondary {
+    width: 100%;
+    padding: 14px;
+    background: var(--gray5);
+    color: var(--blue);
+    border: none;
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 500;
+    margin-top: 8px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row > button { flex: 1; }
+
+  .section-header {
+    padding: 22px 20px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  /* Photo */
+  .photo-preview {
+    width: 100%;
+    max-height: 280px;
+    border-radius: 12px;
+    object-fit: contain;
+    background: var(--gray6);
+    margin-bottom: 8px;
+    display: block;
+  }
+  .photo-zone {
+    background: linear-gradient(135deg, #e0f2fe, #dbeafe);
+    border: 2px dashed #93c5fd;
+    border-radius: 14px;
+    padding: 24px 16px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .photo-zone .icon { font-size: 44px; }
+  .photo-zone .label {
+    font-size: 14px;
+    color: #1e40af;
+    font-weight: 600;
+    margin-top: 8px;
+  }
+  .photo-zone .hint { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  /* Charts */
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-wrap.short { height: 220px; }
+  .chart-wrap.tall { height: 320px; }
+
+  /* Category list with totals */
+  .cat-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 0.5px solid var(--gray5);
+  }
+  .cat-row:last-child { border-bottom: none; }
+  .cat-dot { width: 12px; height: 12px; border-radius: 6px; flex-shrink: 0; }
+  .cat-name { flex: 1; font-size: 14px; font-weight: 500; }
+  .cat-value { font-weight: 700; direction: ltr; font-size: 14px; }
+  .cat-pct { font-size: 12px; color: var(--text3); margin-right: 8px; direction: ltr; }
+
+  /* Receipt cards */
+  .receipt-card {
+    background: white;
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--gray5);
+  }
+  .receipt-card img {
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-top: 8px;
+    background: var(--gray6);
+  }
+  .receipt-head {
+    display: flex; justify-content: space-between; align-items: start;
+  }
+  .receipt-supplier { font-weight: 600; font-size: 15px; }
+  .receipt-date { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .receipt-amount {
+    font-size: 18px; font-weight: 700;
+    color: var(--green); direction: ltr;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.88);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 1000;
+    display: none;
+    max-width: 90%;
+    text-align: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  }
+  .toast.show { display: block; animation: toastIn 0.2s; }
+  .toast.success { background: rgba(52,199,89,0.95); }
+  .toast.error { background: rgba(255,59,48,0.95); }
+  .toast.warn { background: rgba(255,149,0,0.95); }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+  /* Category badge */
+  .cat-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: white;
+  }
+
+  .text-muted { color: var(--text3); }
+  .text-small { font-size: 12px; }
+  .text-center { text-align: center; }
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+  }
+  .empty-state .icon { font-size: 56px; opacity: 0.4; }
+  .empty-state .title { font-size: 17px; font-weight: 600; margin-top: 12px; color: var(--text2); }
+  .empty-state .desc { font-size: 14px; margin-top: 4px; }
+
+  /* Edit modal scroll lock */
+  .edit-amounts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Pull-down feel */
+  .scroll-area { overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<!-- ========= VIEWS ========= -->
+<main id="app">
+
+  <!-- HOME -->
+  <div id="view-home" class="view active">
+    <h1 class="large-title">תקציב הבית<span class="emoji">🏡</span></h1>
+
+    <div class="card text-center">
+      <div class="progress-ring">
+        <svg viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="80"></circle>
+          <circle id="ringFg" class="ring-fg" cx="100" cy="100" r="80" stroke-dasharray="0 502" pathLength="502"></circle>
+        </svg>
+        <div class="ring-content">
+          <div class="ring-pct" id="ringPct">0%</div>
+          <div class="ring-label">ניצול תקציב</div>
+          <div class="ring-amount" id="ringAmount">₪0 / ₪0</div>
+        </div>
+      </div>
+      <div class="status-bar" id="statusBar"></div>
+      <div style="display:flex;justify-content:space-between;padding:6px 16px 0;font-size:11px;color:var(--text3);">
+        <span><span style="color:var(--green);">●</span> שולם</span>
+        <span><span style="color:var(--orange);">●</span> יתרה</span>
+        <span><span style="color:var(--gray3);">●</span> זמין</span>
+      </div>
+    </div>
+
+    <div class="section-header">סטטוס</div>
+    <div class="card-row">
+      <div class="card kpi">
+        <div class="kpi-label">💰 תקציב</div>
+        <div class="kpi-value" id="homeBudget">₪0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">✅ שולם</div>
+        <div class="kpi-value" style="color:var(--green);" id="homePaid">₪0</div>
+      </div>
+    </div>
+    <div class="card-row">
+      <div class="card kpi">
+        <div class="kpi-label">⏳ יתרה</div>
+        <div class="kpi-value" style="color:var(--orange);" id="homeRemaining">₪0</div>
+      </div>
+      <div class="card kpi">
+        <div class="kpi-label">💵 פנוי</div>
+        <div class="kpi-value" id="homeAvailable">₪0</div>
+      </div>
+    </div>
+
+    <div class="section-header">לפי קטגוריה</div>
+    <div class="list" id="homeCategoryList"></div>
+
+    <div class="section-header">קבלות אחרונות</div>
+    <div class="list" id="homeRecentReceipts"></div>
+
+  </div>
+
+  <!-- EXPENSES -->
+  <div id="view-expenses" class="view">
+    <h1 class="large-title">הוצאות</h1>
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="searchInput" placeholder="חיפוש סעיף..." oninput="renderExpenses()">
+    </div>
+    <div class="chips" id="categoryChips"></div>
+    <div class="chips" id="statusChips">
+      <button class="chip active" data-status="" onclick="setStatusFilter('')">הכל</button>
+      <button class="chip" data-status="paid" onclick="setStatusFilter('paid')">✅ שולם</button>
+      <button class="chip" data-status="advance" onclick="setStatusFilter('advance')">🟡 מקדמה</button>
+      <button class="chip" data-status="unpaid" onclick="setStatusFilter('unpaid')">⚪ לא שולם</button>
+    </div>
+    <div id="expensesList"></div>
+  </div>
+
+  <!-- CHARTS -->
+  <div id="view-charts" class="view">
+    <h1 class="large-title">גרפים</h1>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:8px;">סטטוס תשלום</h3>
+      <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:8px;">לפי קטגוריה</h3>
+      <div class="chart-wrap tall"><canvas id="chartCategory"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:8px;">5 ההוצאות הגדולות</h3>
+      <div class="chart-wrap"><canvas id="chartTop"></canvas></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="view-settings" class="view">
+    <h1 class="large-title">הגדרות</h1>
+
+    <div class="section-header">תקציב</div>
+    <div class="card">
+      <div class="field" style="margin:0;">
+        <label>סכום תקציב כולל (₪)</label>
+        <input type="number" id="settingsBudget" step="1000">
+      </div>
+    </div>
+
+    <div class="section-header">נתונים</div>
+    <div class="card">
+      <button class="btn-primary green" onclick="saveAll()">💾 שמור הכל</button>
+      <button class="btn-secondary" onclick="exportJSON()">📤 ייצוא נתונים (להעברה)</button>
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 ייבוא נתונים</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importJSON(event)">
+      <button class="btn-secondary" onclick="exportCSV()">📊 ייצוא CSV</button>
+      <button class="btn-primary red" onclick="confirmReset()" style="margin-top:14px;">🔄 איפוס לנתונים מקוריים</button>
+    </div>
+
+    <div class="section-header">אודות</div>
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;">
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#2563eb,#1e3a8a);display:flex;align-items:center;justify-content:center;font-size:24px;">🏡</div>
+        <div>
+          <div style="font-weight:700;font-size:16px;">תקציב הבית</div>
+          <div style="font-size:12px;color:var(--text3);">גרסה 1.0 • בית ביקיר</div>
+        </div>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.5;">
+        כל הנתונים נשמרים במכשיר שלך בלבד (localStorage). אם רוצה לסנכרן עם המחשב — השתמשי בייצוא/ייבוא JSON.
+      </div>
+    </div>
+
+    <div class="section-header">הוראות התקנה לאייפון</div>
+    <div class="card">
+      <div style="font-size:13px;color:var(--text2);line-height:1.6;">
+        <strong>כדי להוסיף לעמוד הבית:</strong><br>
+        1. פתחי דף זה ב-<strong>Safari</strong><br>
+        2. לחצי על כפתור השיתוף <span style="font-size:18px;">⬆️</span> בתחתית<br>
+        3. בחרי <strong>"הוסף למסך הבית"</strong><br>
+        4. אישור — האפליקציה תופיע כאייקון
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ========= FLOATING ACTION BUTTON ========= -->
+<button class="fab" onclick="openReceiptModal()" aria-label="הוסף קבלה">📷</button>
+
+<!-- ========= TAB BAR ========= -->
+<nav class="tabbar">
+  <button class="tab active" data-view="home" onclick="switchView('home')">
+    <span class="icon">🏠</span><span>בית</span>
+  </button>
+  <button class="tab" data-view="expenses" onclick="switchView('expenses')">
+    <span class="icon">📋</span><span>הוצאות</span>
+  </button>
+  <button class="tab" data-view="charts" onclick="switchView('charts')">
+    <span class="icon">📊</span><span>גרפים</span>
+  </button>
+  <button class="tab" data-view="settings" onclick="switchView('settings')">
+    <span class="icon">⚙️</span><span>הגדרות</span>
+  </button>
+</nav>
+
+<!-- ========= MODALS ========= -->
+
+<!-- Receipt Upload Modal -->
+<div class="modal" id="receiptModal" onclick="if(event.target===this) closeModal('receiptModal')">
+  <div class="modal-content">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">📸 העלאת קבלה</div>
+      <button class="modal-close" onclick="closeModal('receiptModal')">×</button>
+    </div>
+
+    <div id="photoZone" class="photo-zone" onclick="document.getElementById('cameraInput').click()">
+      <div class="icon">📷</div>
+      <div class="label">לחצי כדי לצלם או לבחור תמונה</div>
+      <div class="hint">אופציונלי — אפשר גם בלי תמונה</div>
+    </div>
+    <img id="photoPreview" class="photo-preview" style="display:none;">
+    <div id="photoActions" style="display:none;margin-bottom:12px;">
+      <button class="btn-secondary" onclick="removePhoto()">🗑️ הסר תמונה</button>
+    </div>
+    <div class="btn-row" id="photoButtonsRow" style="margin-bottom:14px;">
+      <button class="btn-secondary" onclick="document.getElementById('cameraInput').click()">📷 צלם</button>
+      <button class="btn-secondary" onclick="document.getElementById('fileInput').click()">🖼️ גלריה</button>
+    </div>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhoto(event)">
+    <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handlePhoto(event)">
+
+    <div class="field">
+      <label>🎯 שייך לסעיף</label>
+      <select id="receiptItem" onchange="toggleNewFields()"></select>
+      <div class="field-hint" id="receiptHint"></div>
+    </div>
+
+    <div id="newItemFields" style="display:none;">
+      <div class="field">
+        <label>שם הסעיף החדש</label>
+        <input type="text" id="newName" placeholder="לדוגמה: ארון אמבטיה">
+      </div>
+      <div class="field">
+        <label>קטגוריה</label>
+        <select id="newCategory"></select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>🏪 ספק / חנות</label>
+      <input type="text" id="receiptSupplier" placeholder="לדוגמה: אריאל מטבחים">
+    </div>
+
+    <div class="field">
+      <label>💰 סכום (₪)</label>
+      <input type="number" id="receiptAmount" step="1" inputmode="decimal" placeholder="0">
+    </div>
+
+    <div class="field">
+      <label>📅 תאריך</label>
+      <input type="date" id="receiptDate">
+    </div>
+
+    <div class="field checkbox">
+      <label>
+        <input type="checkbox" id="receiptReplace" checked>
+        <span>החלף את ההערכה בסכום הקבלה</span>
+      </label>
+    </div>
+
+    <button class="btn-primary green" onclick="saveReceipt()">💾 שמור קבלה</button>
+    <button class="btn-secondary" onclick="closeModal('receiptModal')">ביטול</button>
+  </div>
+</div>
+
+<!-- Edit Item Modal -->
+<div class="modal" id="editModal" onclick="if(event.target===this) closeModal('editModal')">
+  <div class="modal-content">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">✏️ עריכת סעיף</div>
+      <button class="modal-close" onclick="closeModal('editModal')">×</button>
+    </div>
+
+    <div class="field">
+      <label>שם הסעיף</label>
+      <input type="text" id="editName">
+    </div>
+    <div class="field">
+      <label>קטגוריה</label>
+      <select id="editCategory"></select>
+    </div>
+    <div class="edit-amounts">
+      <div class="field">
+        <label>משוערך (₪)</label>
+        <input type="number" id="editEstimated" step="100" inputmode="decimal">
+      </div>
+      <div class="field">
+        <label>שולם (₪)</label>
+        <input type="number" id="editPaid" step="100" inputmode="decimal">
+      </div>
+    </div>
+    <div class="field">
+      <label>סטטוס</label>
+      <select id="editStatus">
+        <option value="unpaid">⚪ לא שולם</option>
+        <option value="advance">🟡 מקדמה</option>
+        <option value="paid">✅ שולם במלואו</option>
+      </select>
+    </div>
+
+    <div id="editReceiptsSection" style="margin-top:8px;display:none;">
+      <div class="section-header" style="padding:0 0 8px;">קבלות לסעיף זה</div>
+      <div id="editReceiptsList"></div>
+    </div>
+
+    <button class="btn-primary green" onclick="saveEdit()">💾 שמור</button>
+    <button class="btn-secondary" onclick="openReceiptForCurrentEdit()">📸 הוסף קבלה לסעיף זה</button>
+    <button class="btn-primary red" onclick="deleteCurrentItem()">🗑️ מחק סעיף</button>
+    <button class="btn-secondary" onclick="closeModal('editModal')">סגור</button>
+  </div>
+</div>
+
+<!-- Receipts Viewer Modal -->
+<div class="modal" id="receiptsModal" onclick="if(event.target===this) closeModal('receiptsModal')">
+  <div class="modal-content">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="receiptsModalTitle">📄 קבלות</div>
+      <button class="modal-close" onclick="closeModal('receiptsModal')">×</button>
+    </div>
+    <div id="receiptsModalContent"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ============= DATA =============
+const ORIGINAL_DATA = [
+  { name: 'עורך דין (אריאל)', category: 'ייעוץ ומקצועי', estimated: 5500, actual: 5500, paid: 5500, status: 'paid', receipts: [] },
+  { name: 'מעצבת מטבח סמדר', category: 'ייעוץ ומקצועי', estimated: 2200, actual: 2200, paid: 2200, status: 'paid', receipts: [] },
+  { name: 'מעצבת הומסטיילינג עינב', category: 'ייעוץ ומקצועי', estimated: 2200, actual: 2200, paid: 2200, status: 'paid', receipts: [] },
+  { name: 'שינויי דיירים', category: 'עבודות גמר', estimated: 8500, actual: 8500, paid: 8500, status: 'paid', receipts: [] },
+  { name: 'עוז קרמיקה', category: 'עבודות גמר', estimated: 16000, actual: 16000, paid: 16000, status: 'paid', receipts: [] },
+  { name: 'התקנת ארונות ומדידה', category: 'נגרות וארונות', estimated: 4500, actual: 4500, paid: 4500, status: 'paid', receipts: [] },
+  { name: 'ארונות', category: 'נגרות וארונות', estimated: 17500, actual: 17500, paid: 6000, status: 'advance', receipts: [] },
+  { name: 'בדק', category: 'ייעוץ ומקצועי', estimated: 2000, actual: 2000, paid: 1350, status: 'advance', receipts: [] },
+  { name: 'תביעה', category: 'ייעוץ ומקצועי', estimated: 5000, actual: 5000, paid: 5000, status: 'paid', receipts: [] },
+  { name: 'מוצרי חשמל', category: 'מוצרי חשמל', estimated: 60000, actual: 60000, paid: 60000, status: 'paid', receipts: [] },
+  { name: 'איקאה', category: 'ריהוט', estimated: 5000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'ריהוט', category: 'ריהוט', estimated: 60000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'פרקט וחיפוי', category: 'עבודות גמר', estimated: 7000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'ניקיון', category: 'עבודות גמר', estimated: 2000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'צביעה', category: 'עבודות גמר', estimated: 5000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'מטבח + ארון כניסה וכביסה', category: 'נגרות וארונות', estimated: 120000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'ארונות אמבטיה, מקלחון', category: 'נגרות וארונות', estimated: 12000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'התקנת מזגנים', category: 'מוצרי חשמל', estimated: 3500, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'תאורה', category: 'תאורה', estimated: 10000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'מחסן', category: 'גינה וחוץ', estimated: 20000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'פרגולה', category: 'גינה וחוץ', estimated: 30000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'גינה', category: 'גינה וחוץ', estimated: 80000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'שתילים', category: 'גינה וחוץ', estimated: 20000, actual: 0, paid: 0, status: 'unpaid', receipts: [] },
+  { name: 'עיצוב גינה - מאיר', category: 'גינה וחוץ', estimated: 21400, actual: 21400, paid: 1500, status: 'advance', receipts: [] }
+];
+
+const CATEGORY_COLORS = {
+  'ייעוץ ומקצועי': '#8b5cf6',
+  'נגרות וארונות': '#0891b2',
+  'עבודות גמר': '#ea580c',
+  'מוצרי חשמל': '#dc2626',
+  'ריהוט': '#16a34a',
+  'גינה וחוץ': '#65a30d',
+  'תאורה': '#f59e0b',
+  'אחר': '#6b7280'
+};
+
+// ============= STATE =============
+let data = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+let totalBudget = 550000;
+let currentView = 'home';
+let currentPhoto = null;
+let currentEditIdx = null;
+let filterCategory = '';
+let filterStatus = '';
+let chartStatus, chartCategory, chartTop;
+
+// ============= UTILS =============
+const fmt = n => '₪' + Math.round(n).toLocaleString('en-US');
+const fmtShort = n => {
+  if (n >= 1000) return '₪' + (n/1000).toFixed(n >= 10000 ? 0 : 1) + 'K';
+  return '₪' + Math.round(n);
+};
+
+function getCommitted(r) {
+  return Math.max(r.estimated || 0, r.actual || 0, r.paid || 0);
+}
+function getRemaining(r) {
+  return Math.max(0, getCommitted(r) - (r.paid || 0));
+}
+function deriveStatus(r) {
+  const c = getCommitted(r);
+  if (c > 0 && (r.paid || 0) >= c) return 'paid';
+  if ((r.paid || 0) > 0) return 'advance';
+  return 'unpaid';
+}
+function computeTotals() {
+  let estimated = 0, paid = 0, committed = 0, remaining = 0;
+  data.forEach(r => {
+    estimated += r.estimated || 0;
+    paid += r.paid || 0;
+    committed += getCommitted(r);
+    remaining += getRemaining(r);
+  });
+  return { estimated, paid, committed, remaining };
+}
+
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ============= PERSISTENCE =============
+function saveAll() {
+  try {
+    localStorage.setItem('budgetData', JSON.stringify(data));
+    localStorage.setItem('budgetTotal', totalBudget);
+    toast('✅ הנתונים נשמרו');
+  } catch(e) {
+    if (e.name === 'QuotaExceededError' || e.toString().includes('quota')) {
+      toast('⚠️ אין מספיק מקום — מחקי קבלות ישנות', 'error');
+    } else {
+      toast('שגיאה: ' + e.message, 'error');
+    }
+  }
+}
+
+function saveSilent() {
+  try {
+    localStorage.setItem('budgetData', JSON.stringify(data));
+    localStorage.setItem('budgetTotal', totalBudget);
+  } catch(e) {
+    throw e;
+  }
+}
+
+function loadAll() {
+  const saved = localStorage.getItem('budgetData');
+  const savedBudget = localStorage.getItem('budgetTotal');
+  if (saved) {
+    try {
+      data = JSON.parse(saved);
+      data.forEach(r => {
+        if (r.paid === undefined) r.paid = (r.status === 'paid' ? r.actual : 0);
+        if (!r.receipts) r.receipts = [];
+        if (!CATEGORY_COLORS[r.category]) r.category = 'אחר';
+      });
+    } catch(e){}
+  }
+  if (savedBudget) totalBudget = +savedBudget;
+}
+
+// ============= VIEW SWITCHING =============
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  document.querySelector(`.tab[data-view="${name}"]`).classList.add('active');
+  window.scrollTo(0, 0);
+
+  if (name === 'home') renderHome();
+  else if (name === 'expenses') renderExpenses();
+  else if (name === 'charts') renderCharts();
+  else if (name === 'settings') document.getElementById('settingsBudget').value = totalBudget;
+}
+
+// ============= HOME =============
+function renderHome() {
+  const t = computeTotals();
+  const expected = t.committed;
+  const available = totalBudget - expected;
+  const pct = totalBudget > 0 ? Math.min(100, (expected / totalBudget) * 100) : 0;
+  const paidPct = totalBudget > 0 ? (t.paid / totalBudget) * 100 : 0;
+
+  // Ring (circumference = 2 * PI * r = 2 * PI * 80 ≈ 502.65)
+  const C = 2 * Math.PI * 80;
+  const dash = (pct / 100) * C;
+  const ring = document.getElementById('ringFg');
+  ring.setAttribute('stroke-dasharray', `${dash} ${C}`);
+  ring.setAttribute('pathLength', C);
+  ring.style.stroke = pct > 100 ? '#ff3b30' : (pct > 90 ? '#ff9500' : '#007aff');
+
+  document.getElementById('ringPct').textContent = pct.toFixed(0) + '%';
+  document.getElementById('ringAmount').textContent = `${fmtShort(expected)} / ${fmtShort(totalBudget)}`;
+
+  // Status bar
+  const bar = document.getElementById('statusBar');
+  const paidW = Math.min(100, paidPct);
+  const remW = Math.min(100 - paidW, (t.remaining / totalBudget) * 100);
+  const availW = Math.max(0, 100 - paidW - remW);
+  bar.innerHTML = `
+    <div style="width:${paidW}%;background:var(--green);"></div>
+    <div style="width:${remW}%;background:var(--orange);"></div>
+    <div style="width:${availW}%;background:var(--gray3);"></div>
+  `;
+
+  // KPIs
+  document.getElementById('homeBudget').textContent = fmt(totalBudget);
+  document.getElementById('homePaid').textContent = fmt(t.paid);
+  document.getElementById('homeRemaining').textContent = fmt(t.remaining);
+  document.getElementById('homeAvailable').textContent = fmt(available);
+
+  // Categories with progress
+  const catGroups = {};
+  data.forEach(r => {
+    if (!catGroups[r.category]) catGroups[r.category] = { est: 0, paid: 0 };
+    catGroups[r.category].est += getCommitted(r);
+    catGroups[r.category].paid += r.paid || 0;
+  });
+  let catHtml = '';
+  Object.entries(catGroups)
+    .sort((a, b) => b[1].est - a[1].est)
+    .forEach(([cat, vals]) => {
+      const pct = vals.est > 0 ? Math.min(100, (vals.paid / vals.est) * 100) : 0;
+      const color = CATEGORY_COLORS[cat] || '#6b7280';
+      catHtml += `<div class="list-item" onclick="filterByCategory('${cat}')">
+        <div class="item-cat-strip" style="background:${color};"></div>
+        <div class="item-main">
+          <div class="item-title">${cat}</div>
+          <div class="item-progress"><div class="item-progress-fill" style="width:${pct}%;background:${color};"></div></div>
+          <div class="item-sub" style="margin-top:6px;">
+            <span>${fmtShort(vals.paid)} / ${fmtShort(vals.est)}</span>
+            <span style="margin-right:auto;">${pct.toFixed(0)}%</span>
+          </div>
+        </div>
+      </div>`;
+    });
+  document.getElementById('homeCategoryList').innerHTML = catHtml || emptyState('אין נתונים');
+
+  // Recent receipts (last 5 across all items)
+  const allReceipts = [];
+  data.forEach((r, idx) => {
+    (r.receipts || []).forEach((rc, ri) => allReceipts.push({ rowIdx: idx, receiptIdx: ri, rowName: r.name, ...rc }));
+  });
+  allReceipts.sort((a, b) => (b.id || 0) - (a.id || 0));
+  const recent = allReceipts.slice(0, 5);
+  let recHtml = '';
+  if (recent.length === 0) {
+    recHtml = `<div class="empty-state"><div class="icon">📄</div><div class="title">אין קבלות עדיין</div><div class="desc">לחצי על הכפתור הכתום כדי להוסיף</div></div>`;
+  } else {
+    recent.forEach(rc => {
+      recHtml += `<div class="list-item tappable" onclick="viewReceiptsForRow(${rc.rowIdx})">
+        <div class="item-cat-strip" style="background:var(--green);"></div>
+        <div class="item-main">
+          <div class="item-title">${rc.supplier || rc.rowName}</div>
+          <div class="item-sub">${rc.date || '-'} • ${rc.rowName}</div>
+        </div>
+        <div class="item-right">
+          <div class="item-amount" style="color:var(--green);">${fmt(rc.amount)}</div>
+          ${rc.image ? '<div style="font-size:11px;color:var(--text3);margin-top:3px;">📷</div>' : ''}
+        </div>
+      </div>`;
+    });
+  }
+  document.getElementById('homeRecentReceipts').innerHTML = recHtml;
+}
+
+function emptyState(title, desc) {
+  return `<div class="empty-state"><div class="icon">📭</div><div class="title">${title}</div>${desc ? `<div class="desc">${desc}</div>` : ''}</div>`;
+}
+
+function filterByCategory(cat) {
+  filterCategory = cat;
+  switchView('expenses');
+  // Update chip
+  setTimeout(() => {
+    document.querySelectorAll('#categoryChips .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.cat === cat);
+    });
+  }, 50);
+}
+
+// ============= EXPENSES =============
+function renderExpenses() {
+  // Category chips
+  const cats = [...new Set(data.map(r => r.category))];
+  let chipHtml = `<button class="chip ${filterCategory === '' ? 'active' : ''}" data-cat="" onclick="setCategoryFilter('')">הכל</button>`;
+  cats.forEach(c => {
+    const color = CATEGORY_COLORS[c] || '#6b7280';
+    chipHtml += `<button class="chip ${filterCategory === c ? 'active' : ''}" data-cat="${c}" onclick="setCategoryFilter('${c}')" style="${filterCategory === c ? `background:${color};color:white;` : ''}">${c}</button>`;
+  });
+  document.getElementById('categoryChips').innerHTML = chipHtml;
+
+  // Search & filter
+  const q = (document.getElementById('searchInput').value || '').toLowerCase();
+  const filtered = data
+    .map((r, idx) => ({ ...r, _idx: idx }))
+    .filter(r => {
+      if (q && !r.name.toLowerCase().includes(q)) return false;
+      if (filterCategory && r.category !== filterCategory) return false;
+      if (filterStatus && r.status !== filterStatus) return false;
+      return true;
+    });
+
+  const container = document.getElementById('expensesList');
+  if (filtered.length === 0) {
+    container.innerHTML = emptyState('לא נמצאו תוצאות', 'נסי לשנות את הסינון');
+    return;
+  }
+
+  let html = '<div class="list" style="margin-top:4px;">';
+  filtered.forEach(r => {
+    const color = CATEGORY_COLORS[r.category] || '#6b7280';
+    const committed = getCommitted(r);
+    const remaining = getRemaining(r);
+    const payPct = committed > 0 ? Math.min(100, ((r.paid || 0) / committed) * 100) : 0;
+    const recCount = (r.receipts || []).length;
+    const statusClass = `status-${r.status}`;
+    const statusText = { paid: '✅ שולם', advance: '🟡 מקדמה', unpaid: '⚪ לא שולם' }[r.status] || '⚪';
+    html += `<div class="list-item tappable" onclick="openEdit(${r._idx})">
+      <div class="item-cat-strip" style="background:${color};"></div>
+      <div class="item-main">
+        <div class="item-title">${r.name}${recCount > 0 ? `<span class="item-receipt-badge">📄 ${recCount}</span>` : ''}</div>
+        <div class="item-sub">
+          <span class="cat-pill" style="background:${color};">${r.category}</span>
+          <span class="item-status-mini ${statusClass}">${statusText}</span>
+        </div>
+        <div class="item-progress"><div class="item-progress-fill" style="width:${payPct}%;background:${color};"></div></div>
+      </div>
+      <div class="item-right">
+        <div class="item-amount">${fmtShort(committed)}</div>
+        ${remaining > 0 ? `<div class="text-small text-muted" style="margin-top:2px;direction:ltr;">חסר ${fmtShort(remaining)}</div>` : '<div class="text-small" style="color:var(--green);margin-top:2px;">שולם</div>'}
+      </div>
+    </div>`;
+  });
+  html += '</div>';
+
+  // Summary at top
+  const tot = filtered.reduce((s, r) => ({
+    est: s.est + (r.estimated || 0),
+    paid: s.paid + (r.paid || 0)
+  }), { est: 0, paid: 0 });
+  const summaryHtml = `<div class="card" style="display:flex;justify-content:space-between;font-size:13px;">
+    <div><strong>${filtered.length}</strong> מתוך ${data.length} סעיפים</div>
+    <div>סה"כ: <strong style="direction:ltr;">${fmtShort(tot.est)}</strong> • שולם: <strong style="direction:ltr;color:var(--green);">${fmtShort(tot.paid)}</strong></div>
+  </div>`;
+
+  container.innerHTML = summaryHtml + html;
+}
+
+function setCategoryFilter(cat) {
+  filterCategory = cat;
+  renderExpenses();
+}
+function setStatusFilter(status) {
+  filterStatus = status;
+  document.querySelectorAll('#statusChips .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.status === status);
+  });
+  renderExpenses();
+}
+
+// ============= EDIT MODAL =============
+function openEdit(idx) {
+  currentEditIdx = idx;
+  const r = data[idx];
+  document.getElementById('editName').value = r.name;
+  document.getElementById('editEstimated').value = r.estimated || 0;
+  document.getElementById('editPaid').value = r.paid || 0;
+  document.getElementById('editStatus').value = r.status || 'unpaid';
+
+  const catSel = document.getElementById('editCategory');
+  catSel.innerHTML = Object.keys(CATEGORY_COLORS).map(c => `<option value="${c}" ${c === r.category ? 'selected' : ''}>${c}</option>`).join('');
+
+  // Receipts
+  const recSection = document.getElementById('editReceiptsSection');
+  const recList = document.getElementById('editReceiptsList');
+  if (r.receipts && r.receipts.length > 0) {
+    recSection.style.display = 'block';
+    let h = '';
+    r.receipts.forEach((rc, i) => {
+      h += `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--gray6);border-radius:10px;margin-bottom:6px;">
+        <div>
+          <div style="font-weight:600;font-size:14px;">${rc.supplier || '(ללא ספק)'}</div>
+          <div style="font-size:11px;color:var(--text3);">${rc.date || '-'}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="font-weight:700;color:var(--green);direction:ltr;">${fmt(rc.amount)}</div>
+          <button onclick="viewReceiptsForRow(${idx})" style="background:var(--blue);color:white;border:none;border-radius:8px;padding:5px 10px;font-size:11px;">צפה</button>
+        </div>
+      </div>`;
+    });
+    recList.innerHTML = h;
+  } else {
+    recSection.style.display = 'none';
+  }
+
+  openModal('editModal');
+}
+
+function saveEdit() {
+  if (currentEditIdx === null) return;
+  const r = data[currentEditIdx];
+  r.name = document.getElementById('editName').value.trim() || r.name;
+  r.category = document.getElementById('editCategory').value;
+  r.estimated = +document.getElementById('editEstimated').value || 0;
+  r.paid = +document.getElementById('editPaid').value || 0;
+  const newStatus = document.getElementById('editStatus').value;
+  if (newStatus !== r.status) {
+    r.status = newStatus;
+    if (newStatus === 'paid') {
+      if (!r.actual) r.actual = r.estimated;
+      r.paid = r.actual || r.estimated;
+    } else if (newStatus === 'unpaid') {
+      r.paid = 0;
+    }
+  } else {
+    r.status = deriveStatus(r);
+  }
+
+  saveSilent();
+  closeModal('editModal');
+  renderCurrent();
+  toast('✅ שינויים נשמרו');
+}
+
+function deleteCurrentItem() {
+  if (currentEditIdx === null) return;
+  if (!confirm(`למחוק את "${data[currentEditIdx].name}"?`)) return;
+  data.splice(currentEditIdx, 1);
+  saveSilent();
+  closeModal('editModal');
+  renderCurrent();
+  toast('🗑️ סעיף נמחק');
+}
+
+function openReceiptForCurrentEdit() {
+  const idx = currentEditIdx;
+  closeModal('editModal');
+  setTimeout(() => openReceiptModal(idx), 250);
+}
+
+// ============= RECEIPTS =============
+function openReceiptModal(forIdx = null) {
+  currentPhoto = null;
+
+  const sel = document.getElementById('receiptItem');
+  const opts = ['<option value="__new__">➕ צור סעיף חדש</option>'];
+  data.forEach((r, i) => {
+    const paidStr = r.paid > 0 ? `שולם ${fmtShort(r.paid)}` : 'לא שולם';
+    const recCount = (r.receipts || []).length;
+    const recStr = recCount > 0 ? ` • ${recCount} קבלות` : '';
+    opts.push(`<option value="${i}">${r.name} — ${paidStr}${recStr}</option>`);
+  });
+  sel.innerHTML = opts.join('');
+  if (forIdx !== null && forIdx >= 0 && forIdx < data.length) sel.value = forIdx;
+
+  const catSel = document.getElementById('newCategory');
+  catSel.innerHTML = Object.keys(CATEGORY_COLORS).map(c => `<option value="${c}">${c}</option>`).join('');
+
+  document.getElementById('receiptSupplier').value = '';
+  document.getElementById('receiptAmount').value = '';
+  document.getElementById('receiptDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('newName').value = '';
+  document.getElementById('receiptReplace').checked = true;
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoActions').style.display = 'none';
+  document.getElementById('photoZone').style.display = 'block';
+  document.getElementById('photoButtonsRow').style.display = 'flex';
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('fileInput').value = '';
+
+  toggleNewFields();
+  openModal('receiptModal');
+}
+
+function toggleNewFields() {
+  const val = document.getElementById('receiptItem').value;
+  const isNew = val === '__new__';
+  document.getElementById('newItemFields').style.display = isNew ? 'block' : 'none';
+  const hint = document.getElementById('receiptHint');
+  if (isNew) {
+    hint.textContent = 'הזיני שם וקטגוריה לסעיף חדש';
+  } else {
+    const r = data[+val];
+    if (r) {
+      const remaining = getRemaining(r);
+      const recCount = (r.receipts || []).length;
+      hint.innerHTML = `משוערך <strong>${fmtShort(r.estimated)}</strong> • שולם <strong>${fmtShort(r.paid || 0)}</strong> • יתרה <strong>${fmtShort(remaining)}</strong>${recCount > 0 ? ` • ${recCount} קבלות קודמות` : ''}`;
+    }
+  }
+}
+
+function handlePhoto(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  if (file.size > 10 * 1024 * 1024) { toast('הקובץ גדול מדי (מקס 10MB)', 'error'); return; }
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 1100;
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+      currentPhoto = canvas.toDataURL('image/jpeg', 0.72);
+
+      document.getElementById('photoPreview').src = currentPhoto;
+      document.getElementById('photoPreview').style.display = 'block';
+      document.getElementById('photoActions').style.display = 'block';
+      document.getElementById('photoZone').style.display = 'none';
+      document.getElementById('photoButtonsRow').style.display = 'none';
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto() {
+  currentPhoto = null;
+  document.getElementById('cameraInput').value = '';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoActions').style.display = 'none';
+  document.getElementById('photoZone').style.display = 'block';
+  document.getElementById('photoButtonsRow').style.display = 'flex';
+}
+
+function saveReceipt() {
+  const itemValue = document.getElementById('receiptItem').value;
+  const supplier = document.getElementById('receiptSupplier').value.trim();
+  const amount = +document.getElementById('receiptAmount').value;
+  const date = document.getElementById('receiptDate').value;
+  const replaceEst = document.getElementById('receiptReplace').checked;
+
+  if (!amount || amount <= 0) { toast('יש להזין סכום חוקי', 'error'); return; }
+
+  let rowIdx, isNew = false;
+  if (itemValue === '__new__') {
+    const name = document.getElementById('newName').value.trim();
+    const category = document.getElementById('newCategory').value;
+    if (!name) { toast('יש להזין שם סעיף', 'error'); return; }
+    data.push({ name, category, estimated: amount, actual: amount, paid: amount, status: 'paid', receipts: [] });
+    rowIdx = data.length - 1;
+    isNew = true;
+  } else {
+    rowIdx = +itemValue;
+  }
+  const row = data[rowIdx];
+  if (!row.receipts) row.receipts = [];
+
+  row.receipts.push({
+    id: Date.now(),
+    supplier, amount, date,
+    image: currentPhoto
+  });
+
+  if (!isNew) {
+    row.paid = (row.paid || 0) + amount;
+    if (replaceEst) {
+      row.estimated = row.paid;
+      row.actual = row.paid;
+    } else {
+      row.actual = Math.max(row.actual || 0, row.paid);
+    }
+    row.status = deriveStatus(row);
+  }
+
+  try {
+    saveSilent();
+    closeModal('receiptModal');
+    renderCurrent();
+    toast(`✅ נשמר: ${fmt(amount)} לסעיף "${row.name}"`);
+  } catch(e) {
+    if (e.name === 'QuotaExceededError' || e.toString().includes('quota')) {
+      row.receipts[row.receipts.length - 1].image = null;
+      try { saveSilent(); } catch(e2) {}
+      closeModal('receiptModal');
+      renderCurrent();
+      toast('⚠️ נשמר ללא תמונה (חסר מקום)', 'warn');
+    } else {
+      toast('שגיאה: ' + e.message, 'error');
+    }
+  }
+}
+
+function viewReceiptsForRow(idx) {
+  const row = data[idx];
+  if (!row.receipts || row.receipts.length === 0) return;
+
+  document.getElementById('receiptsModalTitle').textContent = `📄 ${row.name}`;
+  let html = '';
+  let total = 0;
+  row.receipts.forEach((rc, i) => {
+    total += rc.amount || 0;
+    html += `<div class="receipt-card">
+      <div class="receipt-head">
+        <div>
+          <div class="receipt-supplier">${rc.supplier || '(ללא ספק)'}</div>
+          <div class="receipt-date">📅 ${rc.date || '-'}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:end;">
+          <div class="receipt-amount">${fmt(rc.amount)}</div>
+          <button onclick="deleteReceipt(${idx}, ${i})" style="background:var(--red);color:white;border:none;border-radius:8px;padding:4px 10px;font-size:11px;">🗑️</button>
+        </div>
+      </div>
+      ${rc.image ? `<img src="${rc.image}" onclick="window.open(this.src,'_blank')">` : '<div style="text-align:center;padding:14px;font-size:12px;color:var(--text3);">📋 ללא תמונה</div>'}
+    </div>`;
+  });
+  html += `<div style="background:rgba(52,199,89,0.1);padding:14px;border-radius:12px;border-right:4px solid var(--green);margin-top:8px;">
+    <div style="font-size:12px;color:var(--text2);">סה"כ קבלות לסעיף</div>
+    <div style="font-size:22px;font-weight:700;color:var(--green);direction:ltr;text-align:right;">${fmt(total)}</div>
+  </div>`;
+  document.getElementById('receiptsModalContent').innerHTML = html;
+  openModal('receiptsModal');
+}
+
+function deleteReceipt(rowIdx, recIdx) {
+  if (!confirm('למחוק קבלה זו?')) return;
+  const row = data[rowIdx];
+  const amt = row.receipts[recIdx].amount || 0;
+  row.receipts.splice(recIdx, 1);
+  row.paid = Math.max(0, (row.paid || 0) - amt);
+  row.status = deriveStatus(row);
+  saveSilent();
+  renderCurrent();
+  if (row.receipts.length > 0) viewReceiptsForRow(rowIdx);
+  else closeModal('receiptsModal');
+  toast('🗑️ קבלה נמחקה');
+}
+
+// ============= CHARTS =============
+function renderCharts() {
+  if (typeof Chart === 'undefined') return;
+
+  const t = computeTotals();
+  const available = Math.max(0, totalBudget - t.committed);
+
+  // Status doughnut
+  if (chartStatus) chartStatus.destroy();
+  const total = t.paid + t.remaining + available;
+  chartStatus = new Chart(document.getElementById('chartStatus'), {
+    type: 'doughnut',
+    data: {
+      labels: ['שולם', 'יתרה לתשלום', 'זמין'],
+      datasets: [{ data: [t.paid, t.remaining, available], backgroundColor: ['#34c759', '#ff9500', '#c7c7cc'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: {
+        legend: { position: 'bottom', rtl: true, labels: {
+          generateLabels: (chart) => {
+            const ds = chart.data.datasets[0];
+            return chart.data.labels.map((l, i) => ({
+              text: `${l}: ${fmtShort(ds.data[i])} (${((ds.data[i]/total)*100).toFixed(0)}%)`,
+              fillStyle: ds.backgroundColor[i],
+              hidden: false, index: i
+            }));
+          }
+        }},
+        tooltip: { callbacks: { label: c => `${c.label}: ${fmt(c.parsed)}` } }
+      }
+    }
+  });
+
+  // Category bar
+  const catGroups = {};
+  data.forEach(r => {
+    if (!catGroups[r.category]) catGroups[r.category] = 0;
+    catGroups[r.category] += getCommitted(r);
+  });
+  const catLabels = Object.keys(catGroups).filter(k => catGroups[k] > 0);
+  const catValues = catLabels.map(l => catGroups[l]);
+  const catColors = catLabels.map(l => CATEGORY_COLORS[l] || '#6b7280');
+  const catTotal = catValues.reduce((s, v) => s + v, 0);
+
+  if (chartCategory) chartCategory.destroy();
+  chartCategory = new Chart(document.getElementById('chartCategory'), {
+    type: 'bar',
+    data: { labels: catLabels, datasets: [{ data: catValues, backgroundColor: catColors, borderRadius: 6 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => `${fmt(c.parsed.x)} (${((c.parsed.x/catTotal)*100).toFixed(1)}%)` } }
+      },
+      scales: { x: { ticks: { callback: v => '₪' + (v/1000).toFixed(0) + 'K', font: { size: 10 } } }, y: { ticks: { font: { size: 11 } } } }
+    }
+  });
+
+  // Top 5
+  const top5 = [...data].sort((a, b) => getCommitted(b) - getCommitted(a)).slice(0, 5);
+  const topLabels = top5.map(r => r.name.length > 18 ? r.name.slice(0, 18) + '…' : r.name);
+  const topValues = top5.map(r => getCommitted(r));
+  const topColors = top5.map(r => CATEGORY_COLORS[r.category] || '#6b7280');
+
+  if (chartTop) chartTop.destroy();
+  chartTop = new Chart(document.getElementById('chartTop'), {
+    type: 'bar',
+    data: { labels: topLabels, datasets: [{ data: topValues, backgroundColor: topColors, borderRadius: 6 }] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => fmt(c.parsed.x) } }
+      },
+      scales: { x: { ticks: { callback: v => '₪' + (v/1000).toFixed(0) + 'K', font: { size: 10 } } }, y: { ticks: { font: { size: 11 } } } }
+    }
+  });
+}
+
+// ============= IMPORT / EXPORT =============
+function exportJSON() {
+  const payload = { budget: totalBudget, data, exportedAt: new Date().toISOString() };
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `budget-data-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📤 קובץ JSON הורד');
+}
+
+function importJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!Array.isArray(parsed.data)) throw new Error('פורמט לא תקין');
+      if (!confirm(`לייבא ${parsed.data.length} סעיפים? הנתונים הקיימים יוחלפו.`)) return;
+      data = parsed.data;
+      if (parsed.budget) totalBudget = +parsed.budget;
+      data.forEach(r => {
+        if (!r.receipts) r.receipts = [];
+        if (r.paid === undefined) r.paid = 0;
+      });
+      saveSilent();
+      renderCurrent();
+      toast('📥 הנתונים יובאו בהצלחה');
+    } catch(err) {
+      toast('שגיאה בייבוא: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const rows = [['שם', 'קטגוריה', 'משוערך', 'עלות בפועל', 'שולם', 'יתרה', 'סטטוס', 'קבלות']];
+  data.forEach(r => rows.push([
+    r.name, r.category, r.estimated, r.actual, r.paid, getRemaining(r),
+    { paid: 'שולם', advance: 'מקדמה', unpaid: 'לא שולם' }[r.status] || '-',
+    (r.receipts || []).length
+  ]));
+  const csv = '﻿' + rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `budget-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('📊 CSV הורד');
+}
+
+function confirmReset() {
+  if (!confirm('לאפס את כל הנתונים? פעולה זו תמחק את כל הקבלות והעריכות.')) return;
+  data = JSON.parse(JSON.stringify(ORIGINAL_DATA));
+  data.forEach(r => { if (!r.receipts) r.receipts = []; });
+  totalBudget = 550000;
+  localStorage.removeItem('budgetData');
+  localStorage.removeItem('budgetTotal');
+  document.getElementById('settingsBudget').value = totalBudget;
+  renderCurrent();
+  toast('🔄 אופסה לנתונים מקוריים');
+}
+
+// ============= HELPERS =============
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
+  document.body.style.overflow = '';
+}
+function renderCurrent() {
+  if (currentView === 'home') renderHome();
+  else if (currentView === 'expenses') renderExpenses();
+  else if (currentView === 'charts') renderCharts();
+}
+
+// ============= INIT =============
+document.getElementById('settingsBudget').addEventListener('input', e => {
+  totalBudget = +e.target.value || 0;
+  saveSilent();
+  if (currentView === 'home') renderHome();
+  else if (currentView === 'charts') renderCharts();
+});
+
+loadAll();
+renderHome();
+</script>
+</body>
+</html>
